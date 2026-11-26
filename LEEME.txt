@@ -1,0 +1,15 @@
+# Calculadora de Fecha Final de Cursos — versión instalable (PWA)
+
+## Publicación
+Sube TODO el contenido de esta carpeta a la raíz de un repositorio GitHub y activa:
+Settings → Pages → Deploy from a branch → main → /(root) → Save.
+
+## Instalación
+- Android (Chrome): abre la URL HTTPS y elige Instalar aplicación o Añadir a pantalla principal.
+- iPhone/iPad (Safari): abre la URL HTTPS, pulsa Compartir y elige Añadir a pantalla de inicio.
+- Windows/macOS/Linux (Chrome o Edge): abre la URL HTTPS y usa el icono Instalar de la barra de direcciones o el menú del navegador.
+
+## Nota de funcionamiento
+El archivo `calculadora.html` es una copia byte por byte del archivo original adjunto. `index.html`, el manifiesto, el service worker y los iconos son la capa de instalación PWA; no alteran la lógica ni las funciones de la calculadora.
+La primera carga requiere conexión a Internet. La calculadora original carga Tailwind CSS, Google Fonts y Phosphor Icons desde servicios externos; esos recursos pueden requerir Internet y no se garantiza funcionamiento completamente sin conexión.
+En iOS, la instalación se realiza desde Safari mediante “Añadir a pantalla de inicio”; iOS no ofrece el mismo flujo de instalación que Android/Chrome.

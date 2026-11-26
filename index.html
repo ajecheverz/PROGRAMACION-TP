@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F294A">
+  <meta name="description" content="Calculadora de Fecha Final de Cursos - Planificación Académica">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Fecha Final Cursos">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>Calculadora de Fecha Final de Cursos</title>
+  <style>
+    html, body { margin:0; width:100%; height:100%; background:#E2E8F0; overflow:hidden; }
+    iframe { display:block; width:100%; height:100%; border:0; }
+  </style>
+</head>
+<body>
+  <iframe src="./calculadora.html" title="Calculadora de Fecha Final de Cursos" allow="clipboard-read; clipboard-write; share"></iframe>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
