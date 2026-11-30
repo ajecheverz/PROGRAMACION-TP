@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -80,9 +80,6 @@
     input[type="date"] {
       min-height: 46px;
     }
-    /* Campo editable de días hábiles en el reporte */
-    .report-workdays-print { display: none; }
-
     /* Estilos de impresión limpios para la Lista Consolidada por Instructor */
     @media print {
       body {
@@ -122,12 +119,6 @@
       .print-keep-colors {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-      }
-      .report-workdays-input {
-        display: none !important;
-      }
-      .report-workdays-print {
-        display: inline !important;
       }
     }
   </style>
@@ -1519,7 +1510,36 @@
       state.history.unshift(record);
       persistHistory();
       renderHistoryTab();
-      showToast("Programación guardada en el historial");
+
+      // Limpiar el formulario de programación después de guardar el registro.
+      // El registro ya quedó guardado en el historial antes de borrar los campos.
+      state.instructor = "";
+      state.regional = "";
+      state.center = "";
+      state.schedule = "";
+      document.getElementById('input-instructor').value = "";
+      document.getElementById('input-regional').value = "";
+      document.getElementById('input-center').value = "";
+      document.getElementById('input-schedule').value = "";
+      localStorage.removeItem(STORAGE_KEYS.INSTRUCTOR);
+      localStorage.removeItem(STORAGE_KEYS.REGIONAL);
+      localStorage.removeItem(STORAGE_KEYS.CENTER);
+      localStorage.removeItem(STORAGE_KEYS.SCHEDULE);
+
+      // Restablecer los parámetros de cálculo al ejemplo inicial del archivo.
+      state.isCustomCourse = false;
+      document.getElementById('chk-custom-course').checked = false;
+      document.getElementById('custom-course-box').classList.add('hidden');
+      document.getElementById('badge-custom-mode').classList.add('hidden');
+      document.getElementById('btn-quick-edit-selected').classList.remove('hidden');
+      selectCourseById(23, false);
+      selectHoursPerDay(4, false);
+      document.getElementById('input-custom-daily-hours').value = "5";
+      document.getElementById('select-frequency').value = "0000011";
+      document.getElementById('input-start-date').value = "2027-02-02";
+      recalculate();
+
+      showToast("Programación guardada. Formulario limpio para el siguiente registro");
     }
 
     function updateHistoryBadge() {
@@ -2165,7 +2185,7 @@
             </div>
             <div class="bg-white/10 rounded-xl p-2 text-center">
               <p class="text-[10px] uppercase text-slate-300">Días Hábiles</p>
-              <p id="instructor-report-total-days" class="text-base font-extrabold text-white">${totalDaysSum}</p>
+              <p class="text-base font-extrabold text-white">${totalDaysSum}</p>
             </div>
           </div>
         </div>
@@ -2192,12 +2212,7 @@
                     ${item.totalHours} hrs
                   </span>
                   <span class="block text-[10px] font-bold text-slate-500 mt-0.5">
-                    <input type="number" min="0" step="1" value="${Number(item.requiredWorkdays) || 0}"
-                      data-report-workdays-index="${idx}" aria-label="Días hábiles de ${item.courseName}"
-                      oninput="updateInstructorReportWorkdays(this)"
-                      class="report-workdays-input w-16 h-7 px-1 text-center border border-slate-300 rounded-md bg-white text-slate-700 font-bold focus:outline-none focus:border-navy-700" />
-                    <span class="report-workdays-print" data-report-workdays-print="${idx}">${Number(item.requiredWorkdays) || 0}</span>
-                    días hábiles
+                    ${item.requiredWorkdays} días hábiles
                   </span>
                 </div>
               </div>
@@ -2216,29 +2231,12 @@
       `;
     }
 
-    function getInstructorReportWorkdays(item, index) {
-      const input = document.querySelector(`#instructor-report-body [data-report-workdays-index="${index}"]`);
-      return input ? Math.max(0, Math.floor(Number(input.value) || 0)) : (Number(item.requiredWorkdays) || 0);
-    }
-
-    function updateInstructorReportWorkdays(input) {
-      const index = input.dataset.reportWorkdaysIndex;
-      const value = Math.max(0, Math.floor(Number(input.value) || 0));
-      const printValue = document.querySelector(`#instructor-report-body [data-report-workdays-print="${index}"]`);
-      if (printValue) printValue.textContent = value;
-
-      const { items } = getFilteredSortedRecordsForReport();
-      const total = items.reduce((sum, item, itemIndex) => sum + getInstructorReportWorkdays(item, itemIndex), 0);
-      const totalElement = document.getElementById('instructor-report-total-days');
-      if (totalElement) totalElement.textContent = total;
-    }
-
     function buildConsolidatedInstructorText() {
       const { selectedKey, items } = getFilteredSortedRecordsForReport();
       if (items.length === 0) return "";
 
       const totalHoursSum = items.reduce((acc, cur) => acc + (Number(cur.totalHours) || 0), 0);
-      const totalDaysSum = items.reduce((acc, cur, index) => acc + getInstructorReportWorkdays(cur, index), 0);
+      const totalDaysSum = items.reduce((acc, cur) => acc + (Number(cur.requiredWorkdays) || 0), 0);
 
       let instructorTitle = "Todos los Instructores";
       if (selectedKey === "__UNASSIGNED__") {
@@ -2262,7 +2260,7 @@
         parts.push(`   📅 Frecuencia: ${item.frequencyLabel}${item.schedule ? ` | 🕒 ${item.schedule}` : ''}`);
         parts.push(`   ▶️ Inicio: ${item.startDateFormatted}`);
         parts.push(`   🏁 Final: ${item.finalDateFormatted}`);
-        parts.push(`   ⏱️ Duración: ${item.totalHours} hrs (${item.hoursPerDay} h/día • ${getInstructorReportWorkdays(item, idx)} días hábiles)`);
+        parts.push(`   ⏱️ Duración: ${item.totalHours} hrs (${item.hoursPerDay} h/día • ${item.requiredWorkdays} días hábiles)`);
         return parts.join('\n');
       }).join('\n\n');
 
