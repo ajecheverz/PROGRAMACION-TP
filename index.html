@@ -1,4 +1,4 @@
-<<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -1246,20 +1246,55 @@
       container.innerHTML = labels.map((letter, idx) => {
         const active = mask[idx] === '0';
         return `
-          <span title="${fullNames[idx]}: ${active ? 'Día de clase' : 'Libre'}"
-            class="w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center transition ${
+          <button type="button" onclick="toggleFrequencyDay(${idx})"
+            title="${fullNames[idx]}: ${active ? 'Día de clase' : 'Libre'}. Toca para cambiar"
+            aria-label="${fullNames[idx]}: ${active ? 'Día de clase' : 'Libre'}. Toca para cambiar"
+            aria-pressed="${active}"
+            class="w-7 h-7 rounded-full text-[11px] font-extrabold flex items-center justify-center transition focus:outline-none focus:ring-2 focus:ring-gold-500 ${
               active
                 ? 'bg-navy-900 text-gold-500 shadow-2xs'
                 : 'bg-slate-200 text-slate-400'
             }">
             ${letter}
-          </span>
+          </button>
         `;
       }).join('');
     }
 
+    // Permite personalizar los días lectivos tocando L, M, X, J, V, S o D.
+    function toggleFrequencyDay(index) {
+      const select = document.getElementById('select-frequency');
+      let mask = (select.value || state.frequencyMask || "0000011").split('');
+      if (mask.length !== 7) mask = "0000011".split('');
+
+      // Evita una frecuencia sin ningún día de clase.
+      const nextValue = mask[index] === '0' ? '1' : '0';
+      if (nextValue === '0' || mask.some((value, i) => i !== index && value === '0')) {
+        mask[index] = nextValue;
+      } else {
+        showToast("Debe quedar al menos un día de clase");
+        return;
+      }
+
+      const newMask = mask.join('');
+      const dayNames = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+      const selectedDays = dayNames.filter((_, i) => newMask[i] === '0');
+      const label = `Personalizada: ${selectedDays.join(', ')}`;
+
+      let customOption = Array.from(select.options).find(option => option.dataset.customFrequency === 'true');
+      if (!customOption) {
+        customOption = document.createElement('option');
+        customOption.dataset.customFrequency = 'true';
+        select.appendChild(customOption);
+      }
+      customOption.value = newMask;
+      customOption.textContent = label;
+      select.value = newMask;
+      recalculate();
+    }
+
     function recalculate() {
-      const mask = document.getElementById('select-frequency').value;
+      const mask = document.getElementById('select-frequency').value || state.frequencyMask || "0000011";
       const startDateISO = document.getElementById('input-start-date').value;
       state.frequencyMask = mask;
       state.startDate = startDateISO;
@@ -1292,10 +1327,11 @@
       }
 
       const freqObj = FREQUENCY_OPTIONS.find(f => f.mask === mask);
+      const selectedFrequencyOption = document.getElementById('select-frequency').selectedOptions[0];
       state.lastCalculation = {
         ...calc,
         courseName,
-        frequencyLabel: freqObj ? freqObj.label : "Personalizada",
+        frequencyLabel: freqObj ? freqObj.label : (selectedFrequencyOption?.textContent || "Personalizada"),
         instructor: state.instructor.trim(),
         regional: state.regional.trim(),
         center: state.center.trim(),
@@ -1510,36 +1546,7 @@
       state.history.unshift(record);
       persistHistory();
       renderHistoryTab();
-
-      // Limpiar el formulario de programación después de guardar el registro.
-      // El registro ya quedó guardado en el historial antes de borrar los campos.
-      state.instructor = "";
-      state.regional = "";
-      state.center = "";
-      state.schedule = "";
-      document.getElementById('input-instructor').value = "";
-      document.getElementById('input-regional').value = "";
-      document.getElementById('input-center').value = "";
-      document.getElementById('input-schedule').value = "";
-      localStorage.removeItem(STORAGE_KEYS.INSTRUCTOR);
-      localStorage.removeItem(STORAGE_KEYS.REGIONAL);
-      localStorage.removeItem(STORAGE_KEYS.CENTER);
-      localStorage.removeItem(STORAGE_KEYS.SCHEDULE);
-
-      // Restablecer los parámetros de cálculo al ejemplo inicial del archivo.
-      state.isCustomCourse = false;
-      document.getElementById('chk-custom-course').checked = false;
-      document.getElementById('custom-course-box').classList.add('hidden');
-      document.getElementById('badge-custom-mode').classList.add('hidden');
-      document.getElementById('btn-quick-edit-selected').classList.remove('hidden');
-      selectCourseById(23, false);
-      selectHoursPerDay(4, false);
-      document.getElementById('input-custom-daily-hours').value = "5";
-      document.getElementById('select-frequency').value = "0000011";
-      document.getElementById('input-start-date').value = "2027-02-02";
-      recalculate();
-
-      showToast("Programación guardada. Formulario limpio para el siguiente registro");
+      showToast("Programación guardada en el historial");
     }
 
     function updateHistoryBadge() {
@@ -2034,7 +2041,17 @@
         selectHoursPerDay('other', false);
       }
 
-      document.getElementById('select-frequency').value = item.mask;
+      const frequencySelect = document.getElementById('select-frequency');
+      if (!Array.from(frequencySelect.options).some(option => option.value === item.mask)) {
+        const dayNames = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+        const selectedDays = dayNames.filter((_, i) => item.mask[i] === '0');
+        const customOption = document.createElement('option');
+        customOption.value = item.mask;
+        customOption.textContent = `Personalizada: ${selectedDays.join(', ')}`;
+        customOption.dataset.customFrequency = 'true';
+        frequencySelect.appendChild(customOption);
+      }
+      frequencySelect.value = item.mask;
       document.getElementById('input-start-date').value = item.startDateISO;
       document.getElementById('input-instructor').value = item.instructor || '';
       document.getElementById('input-regional').value = item.regional || '';
